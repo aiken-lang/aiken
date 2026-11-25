@@ -2307,7 +2307,9 @@ fn verify_ecdsa(public_key: &[u8], message: &[u8], signature: &[u8]) -> Result<V
 fn verify_schnorr(public_key: &[u8], message: &[u8], signature: &[u8]) -> Result<Value, Error> {
     use k256::schnorr::{self, signature::hazmat::PrehashVerifier};
 
-    let verifying_key = schnorr::VerifyingKey::from_bytes(public_key)?;
+    let public_key = k256::FieldBytes::try_from(public_key)
+        .map_err(|_| Error::K256Error("K256 error: invalid public key length".into()))?;
+    let verifying_key = schnorr::VerifyingKey::from_bytes(&public_key)?;
 
     let signature = schnorr::Signature::try_from(signature)?;
 

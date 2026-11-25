@@ -97,7 +97,7 @@ indoc = "2.0.1"
 inquire = "0.6.2"
 insta = "1.30.0"
 itertools = "0.10.5"
-k256 = "0.13.0"
+k256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "schnorr"] }
 katex = "0.4"
 lsp-server = "0.7.0"
 lsp-types = "0.94.0"
