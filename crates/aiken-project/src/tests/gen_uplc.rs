@@ -6811,3 +6811,198 @@ fn invalid_module_constant_returns_codegen_error() {
     assert_eq!(name, "test_module.x");
     assert!(matches!(*error, uplc::machine::Error::DivideByZero(..)));
 }
+
+#[test]
+fn when_shared_clause_binds_list_elements_in_order() {
+    let src = r#"
+        fn pick(xs: List<List<Int>>) -> Int {
+          when xs is {
+            [_, [0]] -> 100
+            [[a, ..], [b, ..], ..] -> a * 10 + b
+            _ -> 300
+          }
+        }
+
+        test foo() {
+          and {
+            pick([[1], [2], [3]]) == 12,
+            pick([[1], [2]]) == 12,
+            pick([[9], [0]]) == 100,
+            pick([[1], []]) == 300,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_shared_clause_binds_tuple_fields_in_order() {
+    let src = r#"
+        fn pick(flag: Bool, x: Option<Int>, y: Option<Int>) -> Int {
+          when (flag, x, y) is {
+            (True, Some(0), _) -> 100
+            (False, _, Some(0)) -> 200
+            (_, Some(a), Some(b)) -> a * 10 + b
+            _ -> 300
+          }
+        }
+
+        test foo() {
+          and {
+            pick(False, Some(1), Some(2)) == 12,
+            pick(True, Some(1), Some(2)) == 12,
+            pick(True, Some(0), Some(2)) == 100,
+            pick(False, Some(1), Some(0)) == 200,
+            pick(True, None, Some(2)) == 300,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_shared_clause_keeps_variables_apart_on_every_branch() {
+    let src = r#"
+        type Action {
+          Deposit
+          Withdraw
+          Update
+        }
+
+        fn allowed(action: Action, old: Option<Int>, new: Option<Int>) -> Bool {
+          when (action, old, new) is {
+            (Deposit, None, _) -> True
+            (Withdraw, _, None) -> True
+            (_, Some(before), Some(after)) -> after >= before
+            _ -> False
+          }
+        }
+
+        test foo() {
+          and {
+            allowed(Update, Some(100), Some(120)),
+            !allowed(Update, Some(100), Some(60)),
+            allowed(Deposit, Some(100), Some(120)),
+            !allowed(Deposit, Some(100), Some(60)),
+            allowed(Withdraw, Some(100), Some(120)),
+            !allowed(Withdraw, Some(100), Some(60)),
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_list_longer_spread_before_shorter_spread() {
+    // https://github.com/aiken-lang/aiken/issues/1440
+    let src = r#"
+        fn classify(xs: List<Int>) -> Int {
+          when xs is {
+            [0, 0, ..] -> 1
+            [_, ..] -> 2
+            [] -> 3
+          }
+        }
+
+        test foo() {
+          and {
+            classify([0, 0]) == 1,
+            classify([0, 0, 7]) == 1,
+            classify([0, 1]) == 2,
+            classify([0]) == 2,
+            classify([]) == 3,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_list_spread_selects_longest_fitting_spread() {
+    // https://github.com/aiken-lang/aiken/issues/1440
+    let src = r#"
+        fn classify(xs: List<Int>) -> Int {
+          when xs is {
+            [1, ..] -> 1
+            [0, 0, ..] -> 2
+            [_, _, _, _, ..] -> 3
+            [_, ..] -> 4
+            [] -> 5
+          }
+        }
+
+        test foo() {
+          and {
+            classify([1]) == 1,
+            classify([0, 0]) == 2,
+            classify([0, 0, 9]) == 2,
+            classify([9, 9, 9, 9]) == 3,
+            classify([9, 9, 9]) == 4,
+            classify([9, 9]) == 4,
+            classify([9]) == 4,
+            classify([]) == 5,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_list_partial_shorter_spread_does_not_crash() {
+    // https://github.com/aiken-lang/aiken/issues/1440
+    let src = r#"
+        fn classify(xs: List<Int>) -> Int {
+          when xs is {
+            [_, _, ..] -> 1
+            [0, ..] -> 2
+            [_] -> 3
+            [] -> 4
+          }
+        }
+
+        test foo() {
+          and {
+            classify([5, 5]) == 1,
+            classify([0, 0]) == 1,
+            classify([0]) == 2,
+            classify([5]) == 3,
+            classify([]) == 4,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}
+
+#[test]
+fn when_list_spread_on_list_longer_than_any_pattern() {
+    // https://github.com/aiken-lang/aiken/issues/1440
+    let src = r#"
+        fn classify(xs: List<Int>) -> Int {
+          when xs is {
+            [1, 2, 3] -> 1
+            [0, 0, ..] -> 2
+            [_, ..] -> 3
+            [] -> 4
+          }
+        }
+
+        test foo() {
+          and {
+            classify([1, 2, 3]) == 1,
+            classify([0, 0, 0, 0]) == 2,
+            classify([0, 0, 0]) == 2,
+            classify([1, 2, 3, 4]) == 3,
+            classify([9]) == 3,
+            classify([]) == 4,
+          }
+        }
+    "#;
+
+    assert_uplc_evaluates_successfully(src);
+}

@@ -5,17 +5,26 @@
 ### Added
 
 - **uplc**: Make `TxInfo::script_context_data` public, so that callers evaluating several redeemers of one transaction can convert the transaction info to `Data` once and share it between every script context. @colll78
+- **uplc**: Add `Program::lower`, which makes a generated program runnable without optimizing it, so it can be compared with the optimized one. @MicroProofs
 
 ### Changed
 
 - **uplc**: Speed up the CEK machine: a step no longer clones the term it computes or allocates a continuation frame, applying a lambda no longer copies its environment twice, and integers and `Data` are sized without allocating. Phase-two evaluation also builds each transaction's script context data and decodes each script once per transaction instead of once per redeemer. The `benchmarks/` suite runs 1.9× faster and a set of 798 real and synthetic transactions 1.7× faster. Results and execution budgets are unchanged. @colll78
 - **uplc**: Make CEK evaluation scale linearly with the program: applying a closure no longer copies its environment, `case` no longer copies the fields of a constructor value, and `tailList`, `dropList` and `mkCons` no longer copy the list. Deep recursion, walking or building large lists, and summing large SOP lists go from quadratic to linear time and memory, and the `benchmarks/` suite runs 1.4× faster with 40% less peak memory. Results and execution budgets are unchanged. This is a breaking change of the `uplc` API: `Constant::ProtoList` now holds a `uplc::ast::ListSpine` instead of a `Vec<Rc<Constant>>`. A `ListSpine` dereferences to `[Rc<Constant>]`, converts from a `Vec` with `From` and is built from an iterator with `collect`, and `Value::list` accepts either a `ListSpine` or a `Vec`. In `uplc::machine::value`, the fields of `Value::Constr` are now an `Rc<Vec<Value>>`, and closures capture an `Env` instead of an `Rc<Vec<Value>>`. @colll78
 - **uplc**: Represent Plutus Data with a new `uplc::ast::Data` type whose children are shared, so that `unConstrData`, `unListData`, `unMapData`, `constrData`, `listData`, `mapData` and `mkPairData` no longer copy their argument, and the transaction info Data is shared by every script context of a transaction instead of being copied for each redeemer. Results, execution budgets and encodings are unchanged. This is a breaking change of the `uplc` API: `Constant::Data` now holds a `uplc::ast::Data` instead of a pallas `PlutusData`; the two convert into one another with `From`, and `Program::apply_data` and `Term::data` accept either. `uplc::ast::Data`'s former helpers (`Data::integer`, `Data::bytestring`, `Data::list`, `Data::map`, `Data::constr`, `Data::to_hex`) are now associated functions and methods of the new type. @colll78
+- **uplc**, **aiken-lang**, **aiken-project**: Upgrade pallas from 0.35 to 1.4. Public items that use pallas types now use the 1.4 ones, and `uplc::tx` takes a `&Tx` where it took a `&MintedTx`. @rvcas
 
 ### Fixed
 
 - **uplc**: Name Plutus V1, not V2, in the error reported when a V1 script is evaluated without a V1 cost model. @colll78
 - **uplc**: Drop deeply nested lists and `Data` without overflowing the stack. @colll78
+- **aiken-lang**: Fix variables bound by a `when` clause receiving each other's values when the clause is reached through branches that test the patterns in a different order. Scripts containing such a clause may compile to a different hash, including those where the mix-up had no visible effect. @logicalmechanism
+- **aiken-project**: Fix a crash when two `aiken` commands download the same package at once. @MicroProofs
+- **aiken-lang**: Fix `when` on a list selecting the wrong clause, or crashing the compiler, when its clauses use spreads of different lengths. Scripts containing such a `when` may compile to a different hash, including those that already behaved correctly. @logicalmechanism
+- **uplc**: Fix the optimizer moving a failing expression, such as an `expect`, into a function defined after it, so that it ran only when the function was called. Scripts can compile to a different hash, for example validators with a `ByteArray` parameter, even when they have no such expression. @MicroProofs
+- **uplc**: Fix a compiler crash (`FreeUnique`) on a three-argument builtin such as `slice_bytearray` called several times with the same arguments, when its first argument isn't a constant. @MicroProofs
+- **uplc**: Fix `aiken build` crashing with "BLS12-381 G1 points are not supported for flat encoding" on a script that computes a BLS12-381 point from constants, such as `bls12_381_g1_hash_to_group(#"abcd", #"")`, while `aiken check` passed and reported too low a cost. @MicroProofs
+- **uplc**: Fix the UPLC pretty printer writing the type `bls12_381_G2_element` as `bls12_381_G1_element`. @MicroProofs
 
 ## v1.1.24 - 2026-09-26
 
