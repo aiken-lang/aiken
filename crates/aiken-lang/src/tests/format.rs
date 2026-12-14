@@ -2062,3 +2062,30 @@ fn expect_comment() {
         "#
     );
 }
+
+#[test]
+fn format_fail_todo_trace_in_binop() {
+    assert_format!(
+        r#"
+        fn foo(x) {
+          x > 0 || { fail }
+        }
+
+        fn bar(x) {
+          or {
+            x > 0,
+            { fail @"nope" } || x < -10,
+          }
+        }
+
+        fn baz(x) {
+          { todo } && x > 0
+        }
+
+        fn qux(x) {
+          x > 0 && { trace @"hi"
+            True }
+        }
+    "#
+    );
+}
