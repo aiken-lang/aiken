@@ -5238,7 +5238,12 @@ impl<'a> CodeGenerator<'a> {
                     .iter()
                     .any(|dec| matches!(dec.kind, DecoratorKind::List));
 
-                let constructor_field_count = data_type.constructors[0].arguments.len();
+                // Only types with a single constructor can be updated.
+                let (constr_index, constructor) =
+                    get_constr_index_variant(&data_type, &data_type.constructors[0].name)
+                        .expect("Attempted record update on a type without constructor");
+
+                let constructor_field_count = constructor.arguments.len();
                 let mut record = arg_stack.pop().unwrap();
 
                 let mut args = IndexMap::new();
@@ -5286,7 +5291,7 @@ impl<'a> CodeGenerator<'a> {
 
                 if !list_decorator {
                     term = Term::constr_data()
-                        .apply(Term::integer(0.into()))
+                        .apply(Term::integer(constr_index.into()))
                         .apply(term);
                 }
 
