@@ -4412,6 +4412,68 @@ fn record_update_output_2_vals() {
 }
 
 #[test]
+fn record_update_keeps_constructor_tag() {
+    let src = r#"
+      type Foo {
+        @tag(1)
+        Foo { a: Int, b: Int }
+      }
+
+      test huh() {
+        let foo = Foo { a: 1, b: 2 }
+        let updated = Foo { ..foo, a: 3 }
+
+        updated == Foo { a: 3, b: 2 }
+      }
+    "#;
+
+    assert_uplc(src, record_update_with_tag(1), false, true);
+}
+
+#[test]
+fn record_update_keeps_type_tag() {
+    let src = r#"
+      @tag(7)
+      type Foo {
+        a: Int,
+        b: Int,
+      }
+
+      test huh() {
+        let foo = Foo { a: 1, b: 2 }
+        let updated = Foo { ..foo, a: 3 }
+
+        updated == Foo { a: 3, b: 2 }
+      }
+    "#;
+
+    assert_uplc(src, record_update_with_tag(7), false, true);
+}
+
+fn record_update_with_tag(tag: u64) -> Term<Name> {
+    Term::equals_data()
+        .apply(Term::data(Data::constr(
+            tag,
+            vec![Data::integer(3.into()), Data::integer(2.into())],
+        )))
+        .apply(
+            Term::constr_data().apply(Term::integer(tag.into())).apply(
+                Term::mk_cons()
+                    .apply(Term::data(Data::integer(3.into())))
+                    .apply(
+                        Term::tail_list().apply(Term::var(CONSTR_FIELDS_EXPOSER).apply(
+                            Term::data(Data::constr(
+                                tag,
+                                vec![Data::integer(1.into()), Data::integer(2.into())],
+                            )),
+                        )),
+                    ),
+            ),
+        )
+        .constr_fields_exposer()
+}
+
+#[test]
 fn record_update_output_1_val() {
     let src = r#"
       type Address {
