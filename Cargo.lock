@@ -89,7 +89,7 @@ dependencies = [
  "blst",
  "built",
  "chumsky",
- "cryptoxide 0.6.5",
+ "cryptoxide 0.6.8",
  "hex",
  "indexmap 1.9.3",
  "indoc",
@@ -858,9 +858,9 @@ checksum = "382ce8820a5bb815055d3553a610e8cb542b2d767bbacea99038afda96cd760d"
 
 [[package]]
 name = "cryptoxide"
-version = "0.6.5"
+version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8bb2a43afb0fd8b53101f79f153795c449ba80762361d8b868f4a75c6d03057"
+checksum = "753c1fae97f283853783b10b3f01ee1fe30a519551f8fa9272a9d49e49027a89"
 
 [[package]]
 name = "darling"
@@ -3856,7 +3856,7 @@ version = "1.1.24"
 dependencies = [
  "bitvec",
  "blst",
- "cryptoxide 0.6.5",
+ "cryptoxide 0.6.8",
  "difference",
  "hamming",
  "hex",
