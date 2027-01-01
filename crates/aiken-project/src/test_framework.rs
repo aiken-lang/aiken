@@ -298,6 +298,36 @@ mod test {
     }
 
     #[test]
+    fn reify_custom_tag() {
+        let assertion = unit_test(
+            r#"
+            type Foo {
+              @tag(1)
+              Foo { a: Int, b: Int }
+            }
+
+            test tagged_equality() {
+              Foo { a: 1, b: 2 } == Foo { a: 1, b: 3 }
+            }
+            "#,
+        );
+
+        assert_eq!(
+            assertion,
+            Some(
+                indoc! {"
+                    × expected
+                    │ Foo { a: 1, b: 2 }
+                    × to equal
+                    │ Foo { a: 1, b: 3 }
+                "}
+                .trim()
+                .to_string()
+            ),
+        );
+    }
+
+    #[test]
     fn reify_conflicting_generics() {
         let assertion = unit_test(
             r#"
