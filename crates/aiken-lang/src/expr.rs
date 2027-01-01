@@ -1,4 +1,5 @@
 use crate::ast::well_known;
+use crate::gen_uplc::builder::get_constr_index_variant;
 pub(crate) use crate::{
     ast::{
         self, Annotation, ArgBy, ArgName, AssignmentKind, AssignmentPattern, BinOp, Bls12_381Point,
@@ -1326,12 +1327,14 @@ impl UntypedExpr {
                     let ix = convert_tag_to_constr(tag).or(any_constructor).unwrap() as usize;
 
                     if let Type::App { args, .. } = tipo.deref()
-                        && let Some(DataType {
+                        && let Some(data_type) = lookup_data_type_by_tipo(data_types, &tipo)
+                    {
+                        let DataType {
                             constructors,
                             typed_parameters,
                             ..
-                        }) = lookup_data_type_by_tipo(data_types, &tipo)
-                    {
+                        } = &data_type;
+
                         if constructors.is_empty() {
                             return Ok(UntypedExpr::Var {
                                 location: Span::empty(),
@@ -1339,7 +1342,13 @@ impl UntypedExpr {
                             });
                         }
 
-                        let constructor = &constructors[ix];
+                        // The constructor whose index is the tag read: a custom @tag is not its position.
+                        let Some(constructor) = constructors.iter().find(|c| {
+                            get_constr_index_variant(&data_type, &c.name).map(|(i, _)| i)
+                                == Some(ix)
+                        }) else {
+                            return Err(format!("no constructor of {tipo:?} has the index {ix}"));
+                        };
 
                         let generics = typed_parameters.iter().zip(args).fold(
                             IndexMap::new(),
