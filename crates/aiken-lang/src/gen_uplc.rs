@@ -4471,6 +4471,9 @@ impl<'a> CodeGenerator<'a> {
                         Term::Var(_) => Some(term.force()),
                         Term::Delay(inner_term) => Some(inner_term.as_ref().clone()),
                         Term::Apply { .. } => Some(term.force()),
+                        // A builtin that picks one of its delayed arguments (choose_data, if_then_else,
+                        // choose_list...) is already forced once: calling what it picked forces it again.
+                        Term::Force(_) => Some(term.force()),
                         _ => unreachable!(
                             "Shouldn't call anything other than var or apply\n{:#?}",
                             term
