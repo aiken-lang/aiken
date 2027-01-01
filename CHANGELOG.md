@@ -25,6 +25,7 @@
 - **uplc**: Fix a compiler crash (`FreeUnique`) on a three-argument builtin such as `slice_bytearray` called several times with the same arguments, when its first argument isn't a constant. @MicroProofs
 - **uplc**: Fix `aiken build` crashing with "BLS12-381 G1 points are not supported for flat encoding" on a script that computes a BLS12-381 point from constants, such as `bls12_381_g1_hash_to_group(#"abcd", #"")`, while `aiken check` passed and reported too low a cost. @MicroProofs
 - **uplc**: Fix the UPLC pretty printer writing the type `bls12_381_G2_element` as `bls12_381_G1_element`. @MicroProofs
+- **aiken-lang**: Fix a compiler crash ("Shouldn't call anything other than var or apply") when the function a builtin such as `choose_data`, `if_then_else` or `choose_list` picks is called right away, as in `builtin.choose_data(d, fn() { 1 }, ...)()`. Binding it to a name first was the workaround. @0xNickdev
 - **aiken-lang**: Fix the record update syntax (`Foo { ..foo, a: 3 }`) resetting the constructor index to 0 on types with a custom `@tag`. Scripts that update such a record will compile to a different hash. @0xBadSign
 
 ## v1.1.24 - 2026-09-26
