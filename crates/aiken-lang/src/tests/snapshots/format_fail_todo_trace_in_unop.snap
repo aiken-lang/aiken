@@ -1,0 +1,26 @@
+---
+source: crates/aiken-lang/src/tests/format.rs
+description: "Code:\n\nfn foo() {\n  !{ fail }\n}\n\nfn bar() {\n  -{ fail }\n}\n\nfn baz() {\n  !{ fail @\"nope\" }\n}\n\nfn qux() {\n  -{ todo }\n}\n\nfn quux() {\n  !{ trace @\"hi\"\n    True }\n}\n"
+---
+fn foo() {
+  !{ fail }
+}
+
+fn bar() {
+  -{ fail }
+}
+
+fn baz() {
+  !{ fail @"nope" }
+}
+
+fn qux() {
+  -{ todo }
+}
+
+fn quux() {
+  !{
+    trace @"hi"
+    True
+  }
+}

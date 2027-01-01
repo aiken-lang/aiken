@@ -2683,9 +2683,17 @@ impl<'comments> Formatter<'comments> {
     }
 
     fn un_op<'a>(&mut self, value: &'a UntypedExpr, op: &'a UnOp) -> Document<'a> {
+        let value = match value {
+            UntypedExpr::Trace { .. }
+            | UntypedExpr::ErrorTerm { .. }
+            | UntypedExpr::Sequence { .. }
+            | UntypedExpr::Assignment { .. } => self.bin_op_side(value),
+            _ => self.wrap_unary_op(value),
+        };
+
         match op {
-            UnOp::Not => docvec!["!", self.wrap_unary_op(value)],
-            UnOp::Negate => docvec!["-", self.wrap_unary_op(value)],
+            UnOp::Not => docvec!["!", value],
+            UnOp::Negate => docvec!["-", value],
         }
     }
 

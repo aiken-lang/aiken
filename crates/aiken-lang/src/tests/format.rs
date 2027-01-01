@@ -2089,3 +2089,31 @@ fn format_fail_todo_trace_in_binop() {
     "#
     );
 }
+
+#[test]
+fn format_fail_todo_trace_in_unop() {
+    assert_format!(
+        r#"
+        fn foo() {
+          !{ fail }
+        }
+
+        fn bar() {
+          -{ fail }
+        }
+
+        fn baz() {
+          !{ fail @"nope" }
+        }
+
+        fn qux() {
+          -{ todo }
+        }
+
+        fn quux() {
+          !{ trace @"hi"
+            True }
+        }
+    "#
+    );
+}
