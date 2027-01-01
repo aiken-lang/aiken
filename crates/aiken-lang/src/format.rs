@@ -1966,12 +1966,12 @@ impl<'comments> Formatter<'comments> {
         let left_precedence = left.binop_precedence();
         let right_precedence = right.binop_precedence();
 
-        let mut left = self.expr(left, false);
+        let mut left = self.bin_op_side(left);
         if left.fits(MAX_COLUMNS) {
             left = left.force_unbroken()
         }
 
-        let mut right = self.expr(right, false);
+        let mut right = self.bin_op_side(right);
         if right.fits(MAX_COLUMNS) {
             right = right.force_unbroken()
         }
@@ -1997,6 +1997,27 @@ impl<'comments> Formatter<'comments> {
                 right_precedence.saturating_sub(1)
             },
         ))
+    }
+
+    /// Format one side of a binary operator. Keywords like `fail`, `todo` and `trace`
+    /// consume what follows them, so they must stay inside braces (e.g. `{ fail }`);
+    /// otherwise the formatted code no longer parses the same way.
+    fn bin_op_side<'a>(&mut self, expr: &'a UntypedExpr) -> Document<'a> {
+        match expr {
+            UntypedExpr::Trace {
+                kind: TraceKind::Trace,
+                ..
+            }
+            | UntypedExpr::Sequence { .. }
+            | UntypedExpr::Assignment { .. } => self.wrap_expr(expr),
+            UntypedExpr::Trace { .. } | UntypedExpr::ErrorTerm { .. } => "{"
+                .to_doc()
+                .append(break_("", " ").append(self.expr(expr, false)).nest(INDENT))
+                .append(break_("", " "))
+                .append("}")
+                .group(),
+            _ => self.expr(expr, false),
+        }
     }
 
     pub fn operator_side<'a>(&mut self, doc: Document<'a>, op: u8, side: u8) -> Document<'a> {
@@ -2662,9 +2683,17 @@ impl<'comments> Formatter<'comments> {
     }
 
     fn un_op<'a>(&mut self, value: &'a UntypedExpr, op: &'a UnOp) -> Document<'a> {
+        let value = match value {
+            UntypedExpr::Trace { .. }
+            | UntypedExpr::ErrorTerm { .. }
+            | UntypedExpr::Sequence { .. }
+            | UntypedExpr::Assignment { .. } => self.bin_op_side(value),
+            _ => self.wrap_unary_op(value),
+        };
+
         match op {
-            UnOp::Not => docvec!["!", self.wrap_unary_op(value)],
-            UnOp::Negate => docvec!["-", self.wrap_unary_op(value)],
+            UnOp::Not => docvec!["!", value],
+            UnOp::Negate => docvec!["-", value],
         }
     }
 
